@@ -59,6 +59,46 @@ connection string.
 > write your data. Keep deployments private (e.g. Vercel deployment
 > protection) or add auth before sharing the link.
 
+## Talk to it from Claude (MCP)
+
+The app ships an MCP server at **`/api/mcp`** (Streamable HTTP), so you can log
+expenses and check your spending by chatting with Claude:
+
+> "add 120 baht for lunch under Food" · "how much have I spent this cycle?" ·
+> "show my transport spending last month"
+
+**Tools exposed:** `add_expense`, `spending_summary`, `list_transactions`,
+`list_categories`, `create_category`, `delete_transaction`. Periods default to
+the 25th→24th spending cycle; "today" is resolved in `APP_TIMEZONE`
+(default `Asia/Bangkok`).
+
+### 1. Deploy and set a secret
+
+The MCP endpoint needs to be reachable by Claude, so deploy the app (e.g.
+Vercel) and set `MCP_SECRET` (e.g. `openssl rand -hex 24`) alongside
+`DATABASE_URL`. Without `MCP_SECRET` the endpoint is open to anyone who finds
+the URL.
+
+### 2. Connect Claude
+
+**claude.ai / Claude Desktop (custom connector)** — Settings → Connectors →
+*Add custom connector*, with the secret embedded in the URL:
+
+```
+https://your-app.example.com/api/mcp?key=YOUR_MCP_SECRET
+```
+
+**Claude Code:**
+
+```bash
+claude mcp add --transport http spending https://your-app.example.com/api/mcp \
+  --header "Authorization: Bearer YOUR_MCP_SECRET"
+```
+
+Then just ask Claude to log or summarise your spending — it will pick the right
+tool. (Local test without deploying: `npm run dev`, then point Claude Code at
+`http://localhost:3000/api/mcp`.)
+
 ## API
 
 | Method & path | Purpose |
